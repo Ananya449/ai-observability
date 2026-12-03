@@ -48,7 +48,7 @@ tool_node = ToolNode(tools)
 
 
 # Which version of the Langfuse prompt to use (change this for experiments)
-PROMPT_VERSION = 1
+PROMPT_VERSION = 4
 
 
 # Node 1: Understand question
@@ -68,6 +68,9 @@ def understand_question(state: AgentState):
 # Node 2: Generate response
 def generate_response(state: AgentState):
     response = llm_with_tools.invoke(state["messages"])
+
+    if '"name": "None"' in str(response.content):
+        response = llm.invoke(state["messages"])
 
     return {
         "messages": [response]
@@ -119,14 +122,14 @@ if __name__ == "__main__":
 
     result = graph.invoke(
         {
-            "question": "Count the words in this sentence: AI is changing the world."
+            "question": input("Enter your question: ")
         },
         config={
             "run_name": "study-helper-agent",
             "callbacks": [langfuse_handler],
             "metadata": {
                 "langfuse_user_id": "student-1",
-                "langfuse_session_id": "session-1",
+                "langfuse_session_id": "session-3",
                 "langfuse_tags": ["ai-observability", "local-test"]
             }
         }
@@ -137,23 +140,23 @@ if __name__ == "__main__":
     trace_id = langfuse_handler.last_trace_id
     feedback = input("Was this answer helpful? (y/n): ")
 
-if feedback.lower() == "y":
-    langfuse.create_score(
-        name="user_feedback",
-        value=1,
-        trace_id=trace_id,
-        data_type="BOOLEAN",
-        comment="User gave thumbs up"
-    )
+    if feedback.lower() == "y":
+        langfuse.create_score(
+            name="user_feedback",
+            value=1,
+            trace_id=trace_id,
+            data_type="BOOLEAN",
+            comment="User gave thumbs up"
+        )
 
-elif feedback.lower() == "n":
-    langfuse.create_score(
-        name="user_feedback",
-        value=0,
-        trace_id=trace_id,
-        data_type="BOOLEAN",
-        comment="User gave thumbs down"
-    )
-    print("Trace ID:", trace_id)
+    elif feedback.lower() == "n":
+        langfuse.create_score(
+            name="user_feedback",
+            value=0,
+            trace_id=trace_id,
+            data_type="BOOLEAN",
+            comment="User gave thumbs down"
+        )
+        print("Trace ID:", trace_id)
 
     langfuse.flush()

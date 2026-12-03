@@ -1,92 +1,135 @@
+
 # AI Observability Mini-Project
 
 ## Project Overview
 
-This project demonstrates an AI study assistant built using LangGraph and Ollama, with Langfuse for monitoring, tracing, evaluation, and prompt management.
-
-The goal is to understand how AI agent workflows can be monitored, evaluated, and improved.
+A local AI study assistant built using LangGraph and Ollama, monitored with self-hosted Langfuse. This project demonstrates AI observability through tracing, debugging, evaluation, cost and latency tracking, and prompt experiments.
 
 ## Technologies Used
 
 - Python
 - LangGraph
 - LangChain
-- Ollama
-- Llama 3.2 (3B)
+- Ollama (llama3.2:3b)
 - Langfuse
-- Docker
+- Docker Compose
 - PostgreSQL
 
-## Agent Workflow
+## Agent Architecture
 
-The study assistant uses four main nodes:
+The study-helper agent contains four main workflow nodes:
 
 1. `understand_question`
 2. `generate_response`
 3. `tools`
 4. `finalize_response`
 
-### Available Tools
-
-- `add_numbers` – Adds two numbers.
-- `count_words` – Counts words in a sentence.
+Available tools:
+- `count_words`
+- `add_numbers`
 
 ## Langfuse Observability
 
-Langfuse is used to monitor:
-
+The Langfuse CallbackHandler records:
 - Agent execution traces
+- User and session IDs
+- Trace names and tags
 - Graph nodes and tool calls
-- Execution latency
-- Token usage
-- User feedback
-- Evaluator scores
-- Prompt versions and experiments
+- Token usage, latency and cost
+- User feedback and evaluator scores
 
-## Prompt Management
+## Debugging
 
-The prompt `study-helper-prompt` was created and tested using multiple versions.
+The broken agent variant was investigated using Langfuse traces and LangGraph debugging tools. The root cause and correction are documented in the Task 4 incident note, with before-and-after trace evidence.
 
-An experiment was run using:
+## Quality Evaluation
 
-- Prompt: Version 4
-- Dataset: `study-helper-dataset`
-- Dataset size: 10 questions
-- Model: `llama3.2:3b`
-- Provider: `ollama-local`
-- Evaluator: `answer-correctness`
+The project includes:
+- User feedback scores
+- LLM-as-a-judge evaluator: `tool-output-support`
+- Answer correctness evaluation
+- Dashboard tracking cost, p95 latency and average score
 
-## Experiment Comparison
+Observed dashboard metrics:
+- Total model cost: $0.000522
+- Root observation p95 latency: 41.26 seconds
+- Average tool-output-support score: 0.63
 
-| Metric | Version 3 | Version 4 |
+## Prompt Management and Experiments
+
+Prompt: `study-helper-prompt`
+
+Dataset: `study-helper-dataset` (10 questions)
+
+Model: `llama3.2:3b`
+
+Provider: `ollama-local`
+
+The original baseline and improved prompt contents were adapted into runnable prompt versions with the `{{question}}` variable for dataset experiments.
+
+| Metric | Baseline (v1 equivalent) | Improved (v2 equivalent) |
 |---|---:|---:|
 | Dataset items | 10 | 10 |
-| Average latency | 16.8495 seconds | 19.3345 seconds |
-| Cost | Not recorded | Not recorded |
-| Answer correctness | Not evaluated | Evaluated |
+| Answer correctness | 30% | 10% |
+| Tool-output support | 60% | 40% |
+| Average latency | 11.54 seconds | 15.02 seconds |
+| Total cost | $0.001723 | $0.005908 |
 
-Version 4 took approximately 2.49 seconds longer on average than Version 3.
-
-Version 4 was evaluated using the answer-correctness evaluator. A direct accuracy comparison is not possible because Version 3 did not use the same evaluator.
+The baseline prompt was selected because it performed better on both quality metrics, had lower latency and cost, and was more efficient in this experiment.
 
 ## Local Setup
 
-1. Install Python.
-2. Install and run Ollama.
-3. Download the `llama3.2:3b` model.
-4. Install the project dependencies.
-5. Configure Langfuse credentials in the local `.env` file.
-6. Start the Langfuse Docker services.
-7. Run the AI agent.
+### Prerequisites
+- Python
+- Docker Desktop with Docker Compose
+- Git
+- Ollama
+
+### Installation
+
+1. Clone the repository.
+2. Create and activate a Python virtual environment.
+3. Install dependencies:
+
+```bash
+pip install langgraph langchain langchain-ollama langfuse "langgraph-cli[inmem]"
+```
+
+4. Download the Ollama model:
+
+```bash
+ollama pull llama3.2:3b
+```
+
+5. Copy `.env.example` to `.env`.
+6. Add your Langfuse credentials to `.env`.
+7. Start the self-hosted Langfuse Docker services.
+8. Run the agent:
+
+```bash
+python app/agent.py
+```
+
+To open LangGraph Studio:
+
+```bash
+langgraph dev
+```
+
+Langfuse UI: http://localhost:3000
 
 ## Security
 
-- API keys and passwords must not be committed to GitHub.
-- The `.env` file must remain private.
-- Use `.env.example` to document required environment variables without including real secrets.
+- Never commit `.env` or real API credentials.
+- `.env.example` contains placeholder values only.
+- Local virtual environments and LangGraph runtime data are excluded from Git.
 
-## Project Status
+## Project Deliverables
 
-The project includes an AI agent, Langfuse tracing, user feedback, evaluators, prompt management, a dataset, and prompt experiments.
-
-Further work includes completing the incident investigation, dashboard metrics, trace exports, and final documentation.
+- LangGraph agent source code
+- README and `.env.example`
+- Langfuse trace export
+- Task 4 incident note
+- Observability dashboard
+- Prompt experiment comparison
+- Project report and demonstration
