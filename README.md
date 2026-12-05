@@ -80,56 +80,99 @@ The baseline prompt was selected because it performed better on both quality met
 ## Local Setup
 
 ### Prerequisites
-- Python
-- Docker Desktop with Docker Compose
+- Python 3.11 or later
 - Git
+- Docker Desktop with Docker Compose
 - Ollama
 
-### Installation
+### 1. Clone this project
 
-1. Clone the repository.
-2. Create and activate a Python virtual environment.
-3. Install dependencies:
+```powershell
+git clone https://github.com/Ananya449/ai-observability.git
+cd ai-observability
+```
 
-```bash
+### 2. Create and activate a virtual environment
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install Python dependencies
+
+```powershell
 pip install langgraph langchain langchain-ollama langfuse "langgraph-cli[inmem]"
 ```
 
-4. Download the Ollama model:
+### 4. Install the Ollama model
 
-```bash
+```powershell
 ollama pull llama3.2:3b
 ```
 
-5. Copy `.env.example` to `.env`.
-6. Add your Langfuse credentials to `.env`.
-7. Start the self-hosted Langfuse Docker services.
-8. Run the agent:
+### 5. Configure environment variables
 
-```bash
+Copy the example environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and add your Langfuse project API keys:
+
+```env
+LANGFUSE_PUBLIC_KEY=your_public_key
+LANGFUSE_SECRET_KEY=your_secret_key
+LANGFUSE_HOST=http://localhost:3000
+```
+
+### 6. Start self-hosted Langfuse
+
+Follow the official [Langfuse Docker Compose deployment guide](https://langfuse.com/self-hosting/deployment/docker-compose) to clone and configure Langfuse.
+
+After configuring it, open a terminal in the Langfuse repository folder and run:
+
+```powershell
+docker compose up -d
+```
+
+Check that Langfuse is healthy:
+
+```powershell
+Invoke-RestMethod http://localhost:3000/api/public/health
+```
+
+Open Langfuse at http://localhost:3000.
+
+### 7. Run the study assistant
+
+Return to the `ai-observability` project folder and run:
+
+```powershell
 python app/agent.py
 ```
 
-To open LangGraph Studio:
+### 8. Open LangGraph Studio
 
-```bash
+```powershell
 langgraph dev
 ```
 
-Langfuse UI: http://localhost:3000
+Open the Studio URL printed in the terminal.
 
-## Security
+For the graph input, use:
 
-- Never commit `.env` or real API credentials.
-- `.env.example` contains placeholder values only.
-- Local virtual environments and LangGraph runtime data are excluded from Git.
+```json
+{
+  "question": "Count the words in this sentence: AI is changing the world."
+}
+```
 
-## Project Deliverables
-
-- LangGraph agent source code
-- README and `.env.example`
-- Langfuse trace export
-- Task 4 incident note
-- Observability dashboard
-- Prompt experiment comparison
-- Project report and demonstration
