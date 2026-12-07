@@ -13,7 +13,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from langgraph.graph import StateGraph, START, END, MessagesState
 from langgraph.prebuilt import ToolNode, tools_condition
-
+from langgraph.checkpoint.memory import InMemorySaver
 
 # State
 class AgentState(MessagesState):
@@ -111,7 +111,8 @@ graph_builder.add_edge("tools", "generate_response")
 
 graph_builder.add_edge("finalize_response", END)
 
-graph = graph_builder.compile()
+memory = InMemorySaver()
+graph = graph_builder.compile(checkpointer=memory)
 
 
 # Run agent
@@ -125,6 +126,7 @@ if __name__ == "__main__":
             "question": input("Enter your question: ")
         },
         config={
+            "configurable": {"thread_id": "study-session-1"},
             "run_name": "study-helper-agent",
             "callbacks": [langfuse_handler],
             "metadata": {
@@ -137,6 +139,32 @@ if __name__ == "__main__":
 
     print("Answer:", result["answer"])
 
+    print("\nConversation history:")
+    history = list(
+        graph.get_state_history(
+            {"configurable": {"thread_id": "study-session-1"}}
+        )
+    )
+
+    for i, state in enumerate(history):
+        print("Checkpoint:", i)
+        print("Next node:", state.next)
+        print(state.values)
+    
+    # Fork from an earlier checkpoint with a different question
+    fork_point = next(
+        state for state in history
+        if state.next == ("understand_question",)
+    )
+
+    fork_config = graph.update_state(
+        fork_point.config,
+        {"question": "Explain machine learning in simple words."}
+    )
+
+    fork_result = graph.invoke(None, fork_config)
+
+    print("\nForked answer:", fork_result["answer"])
     trace_id = langfuse_handler.last_trace_id
     feedback = input("Was this answer helpful? (y/n): ")
 
